@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Royal Beauty Parlour | Threading Rewards</title>
+<style>
+:root{--gold:#b88a45;--ink:#25221e;--muted:#77716a;--bg:#f7f4ef;--card:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:#29251f;color:#fff;padding:22px 18px;text-align:center;border-bottom:4px solid var(--gold)}
+header h1{font-family:Georgia,serif;letter-spacing:1px;margin:0;font-size:25px}header p{margin:6px 0 0;color:#e8d7ba;font-size:12px;letter-spacing:2px}
+main{max-width:560px;margin:22px auto;padding:0 14px}.card{background:var(--card);border:1px solid #e8e0d5;border-radius:16px;padding:20px;margin-bottom:15px;box-shadow:0 5px 18px #3024140a}
+h2{margin:0 0 8px;font-family:Georgia,serif}p{line-height:1.5}.muted{color:var(--muted);font-size:14px}
+label{display:block;font-size:13px;font-weight:650;margin:13px 0 6px}input{width:100%;padding:13px;border:1px solid #d9d0c4;border-radius:10px;font:inherit;background:#fff}
+button{border:0;border-radius:10px;background:var(--gold);color:white;padding:13px 16px;font-weight:700;font-size:15px;width:100%;margin-top:15px;cursor:pointer}
+button.secondary{background:#29251f}button:disabled{opacity:.55;cursor:not-allowed}
+.notice{padding:12px;border-radius:10px;background:#f5eee2;color:#59472e;font-size:14px;margin-top:12px}
+.hidden{display:none!important}.stampgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:18px 0}
+.stamp{border:1px dashed #c9b99f;border-radius:12px;min-height:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#9b8b73;font-size:12px}
+.stamp.done{background:#f2e4cc;border:1px solid var(--gold);color:#684b20}.stamp b{font-size:22px}
+.pill{display:inline-block;background:#f2e8d8;color:#765725;padding:5px 9px;border-radius:20px;font-size:12px;font-weight:700}
+footer{text-align:center;color:#8a837a;font-size:12px;padding:10px 20px 30px}
+a{color:#795b2b}#adminPanel .row{border-bottom:1px solid #eee5d9;padding:12px 0}#adminPanel .row:last-child{border:0}
+.smallbtn{width:auto;padding:9px 12px;margin:7px 5px 0 0;font-size:13px}.danger{background:#8b4940}
+</style>
+</head>
+<body>
+<header><h1>ROYAL BEAUTY PARLOUR</h1><p>THREADING REWARDS</p></header>
+<main>
+<section class="card" id="customerPanel">
+<h2>Earn your free threading</h2>
+<p class="muted">4 paid threading visits complete karein aur 5th threading bilkul FREE paayein.</p>
+<label for="custName">Your name</label><input id="custName" maxlength="70" placeholder="Enter your name" autocomplete="name">
+<label for="custPhone">Mobile number</label><input id="custPhone" inputmode="numeric" maxlength="10" placeholder="10-digit mobile number" autocomplete="tel">
+<button id="requestBtn">Submit threading visit</button>
+<div id="customerMsg" class="notice hidden" role="status"></div>
+<p class="muted">Your stamp will be added only after parlour owner approval. Please show this screen to the staff after submitting.</p>
+</section>
+
+<section class="card hidden" id="adminLogin">
+<h2>Owner login</h2><p class="muted">Yeh section sirf parlour owner ke liye hai.</p>
+<label for="adminEmail">Admin email</label><input id="adminEmail" type="email" placeholder="Your admin email">
+<label for="adminPassword">Password</label><input id="adminPassword" type="password" placeholder="Password">
+<button id="loginBtn">Login</button><div id="loginMsg" class="notice hidden"></div>
+</section>
+
+<section class="card hidden" id="adminPanel">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2>Owner dashboard</h2><button id="logoutBtn" class="secondary smallbtn">Logout</button></div>
+<div id="stats" class="notice">Loading...</div>
+<h3>Pending approvals</h3><div id="pendingList" class="muted">Loading...</div>
+<h3 style="margin-top:22px">Customer records</h3><input id="searchCustomer" placeholder="Search name or mobile number">
+<div id="customerList" class="muted">Loading...</div>
+</section>
+</main>
+<footer>Royal Beauty Parlour · Threading Loyalty Programme</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* SETUP: paste your Supabase Project URL and anon/public key below. Never put a service-role key here. */
+const SUPABASE_URL = "PASTE_SUPABASE_PROJECT_URL";
+const SUPABASE_ANON_KEY = "PASTE_SUPABASE_ANON_KEY";
+const configured = !SUPABASE_URL.includes("PASTE_") && !SUPABASE_ANON_KEY.includes("PASTE_");
+const db = configured ? window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY) : null;
+const $ = id => document.getElementById(id);
+function message(id,text){$(id).textContent=text;$(id).classList.remove('hidden')}
+function cleanPhone(v){return v.replace(/\D/g,'')}
+$('requestBtn').onclick=async()=>{
+ const name=$('custName').value.trim(), phone=cleanPhone($('custPhone').value);
+ if(!name || !/^[6-9]\d{9}$/.test(phone)){message('customerMsg','Please apna naam aur valid 10-digit Indian mobile number enter karein.');return}
+ if(!db){message('customerMsg','System setup abhi complete nahi hai. Owner ko Supabase setup karna hoga.');return}
+ $('requestBtn').disabled=true;
+ const {data,error}=await db.rpc('submit_threading_visit',{p_name:name,p_phone:phone});
+ $('requestBtn').disabled=false;
+ if(error){message('customerMsg','Request submit nahi hui. Internet check karke owner/staff se contact karein.');return}
+ message('customerMsg','Request submit ho gayi! Stamp owner approval ke baad add hoga. Aap apna phone number yaad rakhein.');
+ $('custName').value='';$('custPhone').value='';
+};
+const hash=location.hash;
+if(hash==='#owner') $('adminLogin').classList.remove('hidden');
+$('loginBtn').onclick=async()=>{
+ if(!db){message('loginMsg','Pehle Supabase configuration complete karein.');return}
+ const {error}=await db.auth.signInWithPassword({email:$('adminEmail').value.trim(),password:$('adminPassword').value});
+ if(error){message('loginMsg','Login failed. Email/password check karein.');return}
+ $('adminLogin').classList.add('hidden');$('adminPanel').classList.remove('hidden');loadAdmin();
+};
+$('logoutBtn').onclick=async()=>{await db.auth.signOut();$('adminPanel').classList.add('hidden');$('adminLogin').classList.remove('hidden')};
+async function loadAdmin(){
+ const {data:stats}=await db.rpc('owner_dashboard_stats');
+ $('stats').textContent=stats?`Customers: ${stats.total_customers} · Stamps approved: ${stats.total_stamps} · Free rewards ready: ${stats.rewards_ready}`:'Could not load summary';
+ const {data:pending,error}=await db.rpc('owner_pending_requests');
+ $('pendingList').innerHTML='';
+ if(error){$('pendingList').textContent='Could not load approvals.'} else if(!pending.length){$('pendingList').textContent='No pending requests.'}
+ else pending.forEach(r=>{
+  const div=document.createElement('div');div.className='row';
+  const title=document.createElement('b');title.textContent=`${r.customer_name} · ${r.phone}`;
+  const sub=document.createElement('div');sub.className='muted';sub.textContent=new Date(r.created_at).toLocaleString();
+  const btn=document.createElement('button');btn.className='smallbtn';btn.textContent='Approve stamp';
+  btn.onclick=async()=>{btn.disabled=true;const {error}=await db.rpc('owner_approve_request',{p_request_id:r.id});if(error){alert('Approval failed.');btn.disabled=false}else loadAdmin()};
+  div.append(title,sub,btn);$('pendingList').append(div);
+ });
+ const {data:customers,error:e2}=await db.rpc('owner_customer_records');
+ $('customerList').innerHTML='';
+ if(e2){$('customerList').textContent='Could not load customer records.';return}
+ window.customerRows=customers||[];renderCustomers();
+}
+function renderCustomers(){
+ const q=$('searchCustomer').value.toLowerCase();$('customerList').innerHTML='';
+ const rows=(window.customerRows||[]).filter(c=>c.name.toLowerCase().includes(q)||c.phone.includes(q));
+ if(!rows.length){$('customerList').textContent='No customer found.';return}
+ rows.forEach(c=>{
+  const div=document.createElement('div');div.className='row';
+  const b=document.createElement('b');b.textContent=`${c.name} · ${c.phone}`;
+  const p=document.createElement('div');p.className='muted';p.textContent=`Current stamps: ${c.stamps}/4 · Approved paid visits: ${c.paid_visits} · Free rewards available: ${c.rewards_ready}`;
+  div.append(b,p);$('customerList').append(div);
+ });
+}
+$('searchCustomer').addEventListener('input',renderCustomers);
+</script>
+</body></html>
